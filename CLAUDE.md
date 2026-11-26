@@ -101,6 +101,23 @@ documentación.
 
 ---
 
+## Scripts de operación en el VPS (PowerShell)
+
+Estos scripts corren **en el VPS Windows**, no en WSL: son la única excepción a desarrollar dentro de WSL. Todo
+`.ps1` nuevo de este repo se agrega a esta tabla en el mismo commit. Detalle operativo: `DEPLOY-VPS-runbook.md`.
+
+| Script | Propósito |
+|---|---|
+| `deploy.ps1` | Deploy en el VPS Windows (NSSM, rama `main`) |
+| `rotate-admin-pw.ps1` | Rotación de clave de usuario admin en el VPS |
+| `predeploy-dump.ps1` | Dump verificado de master y de cada tenant antes de un deploy; deja los servicios detenidos (runbook, "Precondición operativa") |
+| `rotate-email-crypto-key.ps1` | Rotación de `EMAIL_CRYPTO_KEY` con re-cifrado de las contraseñas SMTP en el VPS (runbook §5) |
+| `install-cert-soporte.ps1` | Emisión o renovación del certificado TLS de `soporte.sesitec.net` con win-acme sobre IIS |
+| `rotate-jwt.ps1` | Rotación de `JWT_SECRET` (`backend/.env` es la única fuente): reescribe los dos `.env`, el NSSM del backend y reconstruye el frontend; cierra todas las sesiones |
+
+Condición: los `.ps1` son 100 % ASCII y se guardan sin BOM (PowerShell 5.1 lee un `.ps1` sin BOM como ANSI y un
+solo carácter acentuado corrompe el parseo).
+
 ## Comandos
 
 | Tarea        | backend                    | frontend                   |
