@@ -183,6 +183,7 @@ describe('ListarReparacionesUseCase — alcance por tipo (odd/permisos-por-tipo-
         actorId: 'actor-uuid',
         tiposVerTodos: ['tipo-edilicia'],
         tiposPorFila: ['tipo-mantenimiento'],
+        tiposObservar: [],
       },
     });
     expect(pagina.total).toBe(3);
@@ -236,7 +237,12 @@ describe('ListarReparacionesUseCase — alcance por tipo (odd/permisos-por-tipo-
 
     expect(ticketRepo.findAll).toHaveBeenCalledWith({
       tiposIds: ['tipo-soporte'],
-      alcance: { actorId: 'actor-uuid', tiposVerTodos: [], tiposPorFila: ['tipo-soporte'] },
+      alcance: {
+        actorId: 'actor-uuid',
+        tiposVerTodos: [],
+        tiposPorFila: ['tipo-soporte'],
+        tiposObservar: [],
+      },
     });
   });
 });

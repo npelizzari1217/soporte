@@ -14,6 +14,11 @@ export interface AlcanceListadoTickets {
   tiposVerTodos: readonly string[];
   /** Tipos con `LECTURA` sin `VER_TODOS`: solo las filas que cumplen la regla de fila. */
   tiposPorFila: readonly string[];
+  /**
+   * Tipos con `LECTURA` y `OBSERVAR`: la búsqueda de texto también mira sus comentarios internos.
+   * Ausente = ninguno (falla cerrado: solo comentarios públicos).
+   */
+  tiposObservar?: readonly string[];
 }
 
 /**
@@ -38,11 +43,17 @@ export interface TicketFiltros {
   asignadoId?: string;
   /**
    * Término de búsqueda de texto libre. Filtra por coincidencia
-   * case-insensitive (`ILIKE %term%`) en `titulo` OR `descripcion`.
-   * Los comentarios del timeline NO se indexan (B1, PR-B). Vacío/undefined =
+   * case-insensitive (`ILIKE`) por palabras: cada palabra debe aparecer en
+   * `titulo`, `descripcion` o un comentario de la actividad (los internos solo
+   * sobre `alcance.tiposObservar`, o todos sin alcance). Vacío/undefined =
    * sin filtro de texto.
    */
   busqueda?: string;
+  /**
+   * `true` limita `busqueda` a `titulo`/`descripcion`, sin comentarios. Lo usa la API v1, cuyo
+   * contrato publicado busca solo ahí y que no expone comentarios.
+   */
+  busquedaSinComentarios?: boolean;
   /**
    * Alcance por tipo del actor (odd/permisos-por-tipo-ticket, D5 e). Lo deriva
    * `ListarTicketsUseCase` de los permisos por tipo del actor, nunca el caller HTTP.

@@ -755,6 +755,94 @@ describe('Tickets Persistence Repos — Integration (PR5)', () => {
         });
       });
 
+      it('busqueda en comentarios de la actividad: internos solo con OBSERVAR sobre el tipo', async () => {
+        const tipoComentario = await tenantClient.tipoOperacion.upsert({
+          where: { codigo: 'COMENTARIO' },
+          update: {},
+          create: { codigo: 'COMENTARIO', nombre: 'Comentario', activo: true },
+        });
+        const conPublico = TicketEntity.create(
+          makeTicketProps({ titulo: 'Equipo ZQTIT lento', descripcion: null }),
+        );
+        const conInterno = TicketEntity.create(makeTicketProps({ titulo: 'B', descripcion: null }));
+        const internoOtroTipo = TicketEntity.create(
+          makeTicketProps({ titulo: 'C', descripcion: null, tipoId: tipoComprasId }),
+        );
+        const noComentario = TicketEntity.create(
+          makeTicketProps({ titulo: 'D', descripcion: null }),
+        );
+        const comentario = (
+          ticketId: string,
+          descripcion: string,
+          esInterno: boolean,
+          tipoOperacionId = tipoComentario.id,
+        ): OperacionTicketEntity =>
+          OperacionTicketEntity.create({
+            ...makeOperacionProps(ticketId),
+            tipoOperacionId,
+            descripcion,
+            esInterno,
+          });
+
+        await withTenant(async () => {
+          for (const t of [conPublico, conInterno, internoOtroTipo, noComentario]) {
+            await ticketRepo.save(t);
+          }
+          await operacionRepo.save(comentario(conPublico.id, 'Se actualizó a ZQPUB', false));
+          await operacionRepo.save(comentario(conInterno.id, 'Clave ZQINT del router', true));
+          await operacionRepo.save(comentario(internoOtroTipo.id, 'Clave ZQINT del router', true));
+          await operacionRepo.save(
+            comentario(
+              noComentario.id,
+              'ZQPUB en un cambio de estado',
+              false,
+              tipoOpCambioEstadoId,
+            ),
+          );
+
+          const buscar = async (
+            busqueda: string,
+            alcance?: AlcanceListadoTickets,
+          ): Promise<string[]> =>
+            (await ticketRepo.findAll({ busqueda, alcance })).map((t) => t.id).sort();
+
+          const staff = {
+            actorId: DUMMY_USUARIO_ID,
+            tiposVerTodos: [tipoSoporteId, tipoComprasId],
+            tiposPorFila: [],
+            tiposObservar: [tipoSoporteId],
+          };
+          const sinObservar = { ...staff, tiposObservar: [] };
+
+          // Comentario público: lo encuentra cualquiera; un cambio de estado no cuenta.
+          expect(await buscar('zqpub', sinObservar)).toEqual([conPublico.id]);
+          // Las palabras combinan texto del ticket y de sus comentarios.
+          expect(await buscar('zqpub zqtit', sinObservar)).toEqual([conPublico.id]);
+          expect(await buscar('zqpub zqint', staff)).toEqual([]);
+          // Interno: solo sobre los tipos con OBSERVAR.
+          expect(await buscar('zqint', staff)).toEqual([conInterno.id]);
+          expect(await buscar('zqint', sinObservar)).toEqual([]);
+          expect(await buscar('zqint', { ...staff, tiposObservar: undefined })).toEqual([]);
+          expect(await ticketRepo.count({ busqueda: 'zqint', alcance: sinObservar })).toBe(0);
+          // `busquedaSinComentarios` (API v1): solo título y descripción.
+          expect(
+            await ticketRepo.findAll({ busqueda: 'zqpub', busquedaSinComentarios: true }),
+          ).toEqual([]);
+          // Un comentario borrado no cuenta, ni para ROOT/ADMINISTRADOR.
+          const borrado = comentario(conPublico.id, 'ZQDEL borrado', false);
+          await operacionRepo.save(borrado);
+          expect(await buscar('zqdel')).toEqual([conPublico.id]);
+          await tenantClient.operacionTicket.update({
+            where: { id: borrado.id },
+            data: { deletedAt: new Date() },
+          });
+          expect(await buscar('zqdel')).toEqual([]);
+          expect(await buscar('zqdel', staff)).toEqual([]);
+          // Sin alcance (ROOT/ADMINISTRADOR): todo.
+          expect(await buscar('zqint')).toEqual([conInterno.id, internoOtroTipo.id].sort());
+        });
+      });
+
       it('B1/B4: busqueda se combina (AND) con otros filtros existentes', async () => {
         const coincideAmbos = TicketEntity.create(
           makeTicketProps({ titulo: 'Router WiFi caído', estadoId: estadoEnProcesoId }),

@@ -215,10 +215,10 @@ describe('permisos por tipo del ticket', () => {
 
   describe('alcanceDeListado (D5 e)', () => {
     const conVerTodos = alcancePorTipo(TECNICO, {
-      [SOPORTE]: ['LECTURA', 'VER_TODOS'],
+      [SOPORTE]: ['LECTURA', 'VER_TODOS', 'OBSERVAR'],
       [MANTENIMIENTO]: ['LECTURA', 'MODIFICACION'],
-      // VER_TODOS sin LECTURA no deja entrar el tipo, igual que por id.
-      [ELECTRICIDAD]: ['VER_TODOS', 'MODIFICACION'],
+      // VER_TODOS u OBSERVAR sin LECTURA no deja entrar el tipo, igual que por id.
+      [ELECTRICIDAD]: ['VER_TODOS', 'MODIFICACION', 'OBSERVAR'],
     });
 
     it('separa los tipos con LECTURA en VER_TODOS y regla de fila; sin LECTURA, afuera', () => {
@@ -226,6 +226,7 @@ describe('permisos por tipo del ticket', () => {
         actorId: TECNICO,
         tiposVerTodos: [SOPORTE],
         tiposPorFila: [MANTENIMIENTO],
+        tiposObservar: [SOPORTE],
       });
     });
 
@@ -234,9 +235,18 @@ describe('permisos por tipo del ticket', () => {
         actorId: TECNICO,
         tiposVerTodos: [],
         tiposPorFila: [MANTENIMIENTO],
+        tiposObservar: [],
       });
       const vacio = alcanceDeListado(conVerTodos, [ELECTRICIDAD]);
       expect(alcanceListadoVacio(vacio)).toBe(true);
+    });
+
+    it('tiposObservar: sin OBSERVAR queda vacío, y pedir otro tipo no lo amplía', () => {
+      const sinObservar = alcancePorTipo(TECNICO, { [SOPORTE]: ['LECTURA', 'MODIFICACION'] });
+      expect(alcanceDeListado(sinObservar)?.tiposObservar).toEqual([]);
+      const conObservar = alcancePorTipo(TECNICO, { [SOPORTE]: ['LECTURA', 'OBSERVAR'] });
+      expect(alcanceDeListado(conObservar)?.tiposObservar).toEqual([SOPORTE]);
+      expect(alcanceDeListado(conObservar, [MANTENIMIENTO])?.tiposObservar).toEqual([]);
     });
 
     it('un pedido vacío es "todos los tipos", no ninguno', () => {

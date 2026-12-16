@@ -216,7 +216,7 @@ describe('ListarTicketsUseCase', () => {
       expect.objectContaining({
         busqueda: 'impresora',
         estadoId: 'estado-uuid',
-        alcance: { actorId: ACTOR, tiposVerTodos: [], tiposPorFila: [SOPORTE] },
+        alcance: { actorId: ACTOR, tiposVerTodos: [], tiposPorFila: [SOPORTE], tiposObservar: [] },
       }),
     );
   });
@@ -254,7 +254,12 @@ describe('ListarTicketsUseCase', () => {
         }),
       });
 
-      const esperado = { actorId: ACTOR, tiposVerTodos: [SOPORTE], tiposPorFila: [MANTENIMIENTO] };
+      const esperado = {
+        actorId: ACTOR,
+        tiposVerTodos: [SOPORTE],
+        tiposPorFila: [MANTENIMIENTO],
+        tiposObservar: [],
+      };
       expect(c.ticketRepo.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ alcance: esperado }),
       );
@@ -278,7 +283,12 @@ describe('ListarTicketsUseCase', () => {
       expect(c.ticketRepo.findAll).toHaveBeenCalledWith(
         expect.objectContaining({
           tiposIds: [MANTENIMIENTO],
-          alcance: { actorId: ACTOR, tiposVerTodos: [], tiposPorFila: [MANTENIMIENTO] },
+          alcance: {
+            actorId: ACTOR,
+            tiposVerTodos: [],
+            tiposPorFila: [MANTENIMIENTO],
+            tiposObservar: [],
+          },
         }),
       );
     });
