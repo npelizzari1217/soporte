@@ -320,7 +320,8 @@ export function TicketsListView() {
 
       <FilterBar
         variante="tarjeta"
-        searchPlaceholder="Buscar por título o descripción…"
+        searchPlaceholder="Buscar palabras en título o descripción…"
+        botonBuscar
         searchValue={filtros.busqueda ?? ""}
         onSearchChange={(value) => updateFiltros({ busqueda: value })}
       >
