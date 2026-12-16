@@ -721,6 +721,40 @@ describe('Tickets Persistence Repos — Integration (PR5)', () => {
         });
       });
 
+      it('busqueda por palabras: cada palabra debe aparecer en titulo o descripcion (AND), sin ignorar espacios', async () => {
+        const ambasSeparadas = TicketEntity.create(
+          makeTicketProps({
+            titulo: 'No anda la IMPRESORA',
+            descripcion: 'Después de actualizar a Windows 11 dejó de imprimir',
+          }),
+        );
+        const soloUna = TicketEntity.create(
+          makeTicketProps({ titulo: 'Reinstalar Windows', descripcion: 'Equipo lento' }),
+        );
+        const pegada = TicketEntity.create(
+          makeTicketProps({ titulo: 'Licencia', descripcion: 'Activar windows11 e impresora' }),
+        );
+
+        await withTenant(async () => {
+          await ticketRepo.save(ambasSeparadas);
+          await ticketRepo.save(soloUna);
+          await ticketRepo.save(pegada);
+
+          const ids = (await ticketRepo.findAll({ busqueda: '  windows   impresora ' })).map(
+            (t) => t.id,
+          );
+          expect(ids).toContain(ambasSeparadas.id);
+          expect(ids).toContain(pegada.id);
+          expect(ids).not.toContain(soloUna.id);
+          expect(await ticketRepo.count({ busqueda: 'windows impresora' })).toBe(ids.length);
+
+          // `windows11` no encuentra `Windows 11`: los espacios cuentan.
+          const exacta = (await ticketRepo.findAll({ busqueda: 'windows11' })).map((t) => t.id);
+          expect(exacta).toContain(pegada.id);
+          expect(exacta).not.toContain(ambasSeparadas.id);
+        });
+      });
+
       it('B1/B4: busqueda se combina (AND) con otros filtros existentes', async () => {
         const coincideAmbos = TicketEntity.create(
           makeTicketProps({ titulo: 'Router WiFi caído', estadoId: estadoEnProcesoId }),

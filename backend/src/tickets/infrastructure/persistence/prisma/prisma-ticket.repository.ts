@@ -115,8 +115,9 @@ export class PrismaTicketRepository implements ITicketRepository {
    * de T7. Compartida por `findAll` y `count` — el total de paginación
    * (`count`) DEBE reflejar exactamente los mismos filtros que la página
    * (`findAll`), ignorando `limit`/`offset` (esos son de paginación, no de
-   * filtrado). `busqueda` (B1, PR-B) agrega un `OR` ILIKE en
-   * `titulo`/`descripcion`, combinado en AND con el resto de los filtros.
+   * filtrado). `busqueda` (B1, PR-B) se parte en palabras por espacios: cada
+   * palabra exige un ILIKE en `titulo` o `descripcion`, y las palabras se
+   * combinan en AND entre sí y con el resto de los filtros.
    */
   private buildWhere(filtros?: TicketFiltros): Prisma.TicketWhereInput {
     const where: Prisma.TicketWhereInput = {
@@ -135,9 +136,9 @@ export class PrismaTicketRepository implements ITicketRepository {
     if (filtros?.asignadoId) {
       where.asignadoId = filtros.asignadoId;
     }
+    const and: Prisma.TicketWhereInput[] = [];
     if (filtros?.alcance) {
-      // En un AND propio: `busqueda` usa el `OR` de la raíz.
-      where.AND = [whereAlcanceListado(filtros.alcance)];
+      and.push(whereAlcanceListado(filtros.alcance));
     }
     if (filtros?.cicloId) {
       where.cicloId = filtros.cicloId;
@@ -148,11 +149,17 @@ export class PrismaTicketRepository implements ITicketRepository {
         ...(filtros.fechaHasta && { lte: filtros.fechaHasta }),
       };
     }
-    if (filtros?.busqueda) {
-      where.OR = [
-        { titulo: { contains: filtros.busqueda, mode: 'insensitive' } },
-        { descripcion: { contains: filtros.busqueda, mode: 'insensitive' } },
-      ];
+    const palabras = filtros?.busqueda?.split(/\s+/).filter((p) => p.length > 0) ?? [];
+    for (const palabra of palabras) {
+      and.push({
+        OR: [
+          { titulo: { contains: palabra, mode: 'insensitive' } },
+          { descripcion: { contains: palabra, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (and.length > 0) {
+      where.AND = and;
     }
 
     return where;

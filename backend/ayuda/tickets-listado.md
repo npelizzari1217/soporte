@@ -64,8 +64,11 @@ pantalla.
 Arriba del listado hay filtros combinables: se aplican todos juntos, no uno a la
 vez.
 
-- **Búsqueda**: el campo **Buscar por título o descripción…** encuentra el
-  texto dentro del título o de la descripción del ticket.
+- **Búsqueda**: escriba una o varias palabras en el campo **Buscar palabras en
+  título o descripción…** y presione **Buscar** (o Enter). Aparecen los tickets
+  que contienen todas las palabras, cada una en el título o en la descripción,
+  sin importar mayúsculas. Los espacios cuentan: `windows11` no encuentra
+  «Windows 11».
 - **Ciclo**: por defecto el listado muestra el **Ciclo activo**. Para ver
   tickets de un ciclo anterior, elíjalo en esta lista; el ciclo vigente figura
   con la marca "(activo)". Si el cliente no tiene ningún ciclo activo, se elige
