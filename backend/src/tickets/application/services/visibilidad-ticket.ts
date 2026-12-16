@@ -198,11 +198,13 @@ export function alcanceDeListado(
       : null;
   const tiposVerTodos: string[] = [];
   const tiposPorFila: string[] = [];
+  const tiposObservar: string[] = [];
   for (const [tipoId, acciones] of alcance.permisosPorTipo) {
     if (!acciones.has('LECTURA') || (pedidos !== null && !pedidos.has(tipoId))) continue;
     (acciones.has('VER_TODOS') ? tiposVerTodos : tiposPorFila).push(tipoId);
+    if (acciones.has('OBSERVAR')) tiposObservar.push(tipoId);
   }
-  return { actorId: alcance.actorId, tiposVerTodos, tiposPorFila };
+  return { actorId: alcance.actorId, tiposVerTodos, tiposPorFila, tiposObservar };
 }
 
 /**

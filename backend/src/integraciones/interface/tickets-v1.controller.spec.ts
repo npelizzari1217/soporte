@@ -146,7 +146,11 @@ describe('TicketsV1Controller (lectura)', () => {
           ]),
         },
         pagina: 2,
-        filtros: expect.objectContaining({ estadoId: ID, busqueda: 'imprime' }),
+        filtros: expect.objectContaining({
+          estadoId: ID,
+          busqueda: 'imprime',
+          busquedaSinComentarios: true,
+        }),
       }),
     );
     const filtros = listar.mock.calls[0][0].filtros;

@@ -152,6 +152,7 @@ describe('ObtenerMetricasUseCase', () => {
       actorId: 'tecnico-uuid',
       tiposVerTodos: ['tipo-soporte'],
       tiposPorFila: ['tipo-mantenimiento'],
+      tiposObservar: [],
     };
 
     it('todas las métricas por ticket, el CSAT, las tareas completadas y el cumplimiento por técnico agregan solo lo que el actor ve', async () => {

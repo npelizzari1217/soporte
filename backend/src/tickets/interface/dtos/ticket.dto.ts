@@ -173,7 +173,7 @@ export class ListTicketsQueryDto {
   @IsDateString()
   fechaHasta?: string;
 
-  /** Término de búsqueda de texto libre (título/descripción, ILIKE — B1). */
+  /** Búsqueda por palabras en título, descripción o comentarios de la actividad (ILIKE — B1). */
   @IsOptional()
   @IsString()
   @MinLength(1)

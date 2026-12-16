@@ -23,10 +23,46 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '.prisma/tenant';
 import { TenantContext } from '../../../../shared/tenancy/tenant-context';
 import { TenantPrismaClient } from '../../../../shared/infrastructure/persistence/prisma-clients';
-import { ITicketRepository, TicketFiltros } from '../../../domain/ports/i-ticket.repository';
+import {
+  AlcanceListadoTickets,
+  ITicketRepository,
+  TicketFiltros,
+} from '../../../domain/ports/i-ticket.repository';
 import { TicketEntity } from '../../../domain/entities/ticket.entity';
 import { TicketMapper } from './ticket.mapper';
 import { whereAlcanceListado, whereVisiblePara } from './alcance-listado.prisma';
+
+/**
+ * Ramas del `OR` de búsqueda que miran los comentarios de la actividad (operaciones `COMENTARIO`
+ * no borradas). Sin alcance (ROOT/ADMINISTRADOR) cuentan todos; con alcance, los públicos siempre
+ * y los internos solo en tickets de un tipo de `tiposObservar`.
+ *
+ * @param palabra Palabra a buscar (ILIKE).
+ * @param alcance Alcance del actor, o `undefined` sin restricción.
+ * @returns Condiciones a sumar al `OR` de la palabra.
+ */
+function whereComentarioContiene(
+  palabra: string,
+  alcance: AlcanceListadoTickets | undefined,
+): Prisma.TicketWhereInput[] {
+  const comentario = (esInterno?: boolean): Prisma.TicketWhereInput => ({
+    operaciones: {
+      some: {
+        deletedAt: null,
+        tipoOperacion: { codigo: 'COMENTARIO' },
+        descripcion: { contains: palabra, mode: 'insensitive' },
+        ...(esInterno !== undefined && { esInterno }),
+      },
+    },
+  });
+  if (alcance === undefined) return [comentario()];
+  const tiposObservar = alcance.tiposObservar ?? [];
+  const ramas = [comentario(false)];
+  if (tiposObservar.length > 0) {
+    ramas.push({ AND: [{ tipoId: { in: [...tiposObservar] } }, comentario(true)] });
+  }
+  return ramas;
+}
 
 @Injectable()
 export class PrismaTicketRepository implements ITicketRepository {
@@ -116,8 +152,11 @@ export class PrismaTicketRepository implements ITicketRepository {
    * (`count`) DEBE reflejar exactamente los mismos filtros que la página
    * (`findAll`), ignorando `limit`/`offset` (esos son de paginación, no de
    * filtrado). `busqueda` (B1, PR-B) se parte en palabras por espacios: cada
-   * palabra exige un ILIKE en `titulo` o `descripcion`, y las palabras se
-   * combinan en AND entre sí y con el resto de los filtros.
+   * palabra exige un ILIKE en `titulo`, `descripcion` o un comentario de la
+   * actividad, y las palabras se combinan en AND entre sí y con el resto de
+   * los filtros. Un comentario interno solo cuenta sobre los tipos con
+   * `OBSERVAR` (`alcance.tiposObservar`), igual que en el timeline: si no,
+   * el resultado revelaría texto que el actor no puede leer.
    */
   private buildWhere(filtros?: TicketFiltros): Prisma.TicketWhereInput {
     const where: Prisma.TicketWhereInput = {
@@ -155,6 +194,9 @@ export class PrismaTicketRepository implements ITicketRepository {
         OR: [
           { titulo: { contains: palabra, mode: 'insensitive' } },
           { descripcion: { contains: palabra, mode: 'insensitive' } },
+          ...(filtros?.busquedaSinComentarios === true
+            ? []
+            : whereComentarioContiene(palabra, filtros?.alcance)),
         ],
       });
     }
