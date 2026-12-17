@@ -10,7 +10,6 @@
 import { useState, type ReactNode, type KeyboardEvent } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 export interface FilterBarProps {
   searchPlaceholder?: string;
@@ -21,11 +20,6 @@ export interface FilterBarProps {
    */
   searchValue?: string;
   onSearchChange?: (value: string) => void;
-  /**
-   * Muestra un botón «Buscar» junto a la caja que aplica el texto igual que
-   * Enter. Opcional para no cambiar las pantallas que no lo pidieron.
-   */
-  botonBuscar?: boolean;
   children?: ReactNode;
   /** `"tarjeta"` acompaña al `DataTable` en tarjeta: mismo radio y sombra. */
   variante?: "plana" | "tarjeta";
@@ -35,7 +29,6 @@ export function FilterBar({
   searchPlaceholder = "Buscar…",
   searchValue = "",
   onSearchChange,
-  botonBuscar = false,
   children,
   variante = "plana",
 }: FilterBarProps) {
@@ -88,11 +81,6 @@ export function FilterBar({
             className="pl-8"
           />
         </div>
-      )}
-      {onSearchChange && botonBuscar && (
-        <Button type="button" variant="outline" onClick={() => onSearchChange(value)}>
-          Buscar
-        </Button>
       )}
       {children}
     </div>

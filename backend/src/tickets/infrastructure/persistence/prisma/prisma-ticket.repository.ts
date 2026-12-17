@@ -152,11 +152,12 @@ export class PrismaTicketRepository implements ITicketRepository {
    * (`count`) DEBE reflejar exactamente los mismos filtros que la página
    * (`findAll`), ignorando `limit`/`offset` (esos son de paginación, no de
    * filtrado). `busqueda` (B1, PR-B) se parte en palabras por espacios: cada
-   * palabra exige un ILIKE en `titulo`, `descripcion` o un comentario de la
-   * actividad, y las palabras se combinan en AND entre sí y con el resto de
-   * los filtros. Un comentario interno solo cuenta sobre los tipos con
-   * `OBSERVAR` (`alcance.tiposObservar`), igual que en el timeline: si no,
-   * el resultado revelaría texto que el actor no puede leer.
+   * palabra exige un ILIKE en `titulo` o `descripcion` —y, solo con
+   * `busquedaEnComentarios: true`, también en un comentario de la actividad—,
+   * y las palabras se combinan en AND entre sí y con el resto de los filtros.
+   * Un comentario interno solo cuenta sobre los tipos con `OBSERVAR`
+   * (`alcance.tiposObservar`), igual que en el timeline: si no, el resultado
+   * revelaría texto que el actor no puede leer.
    */
   private buildWhere(filtros?: TicketFiltros): Prisma.TicketWhereInput {
     const where: Prisma.TicketWhereInput = {
@@ -194,9 +195,9 @@ export class PrismaTicketRepository implements ITicketRepository {
         OR: [
           { titulo: { contains: palabra, mode: 'insensitive' } },
           { descripcion: { contains: palabra, mode: 'insensitive' } },
-          ...(filtros?.busquedaSinComentarios === true
-            ? []
-            : whereComentarioContiene(palabra, filtros?.alcance)),
+          ...(filtros?.busquedaEnComentarios === true
+            ? whereComentarioContiene(palabra, filtros.alcance)
+            : []),
         ],
       });
     }

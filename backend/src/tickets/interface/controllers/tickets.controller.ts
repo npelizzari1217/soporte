@@ -403,7 +403,8 @@ export class TicketsController {
    * alcance sale de los permisos por tipo del actor (odd/permisos-por-tipo-ticket,
    * D5 e): solo los tipos con `LECTURA`, todas sus filas con `VER_TODOS` y si no
    * la regla de fila. Sin ningún tipo con `LECTURA`, la lista llega vacía (200).
-   * `?borrados=true` trae solo los borrados (S8), con `borradoEn`.
+   * `?borrados=true` trae solo los borrados (S8), con `borradoEn`. `?busqueda=` mira título y
+   * descripción; con `?comentarios=true`, también los comentarios de la actividad.
    * @throws 403 `?borrados=true` pedido por quien no es ADMINISTRADOR ni ROOT
    */
   @Get()
@@ -424,6 +425,7 @@ export class TicketsController {
         fechaDesde: instanteDesde(query.fechaDesde),
         fechaHasta: instanteHasta(query.fechaHasta),
         busqueda: query.busqueda,
+        busquedaEnComentarios: query.comentarios,
         borrados: query.borrados,
       },
     });
@@ -487,6 +489,7 @@ export class TicketsController {
           fechaDesde: instanteDesde(query.fechaDesde),
           fechaHasta: instanteHasta(query.fechaHasta),
           busqueda: query.busqueda,
+          busquedaEnComentarios: query.comentarios,
         },
       },
       formato,

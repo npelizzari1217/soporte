@@ -44,16 +44,17 @@ export interface TicketFiltros {
   /**
    * Término de búsqueda de texto libre. Filtra por coincidencia
    * case-insensitive (`ILIKE`) por palabras: cada palabra debe aparecer en
-   * `titulo`, `descripcion` o un comentario de la actividad (los internos solo
-   * sobre `alcance.tiposObservar`, o todos sin alcance). Vacío/undefined =
-   * sin filtro de texto.
+   * `titulo` o `descripcion`, o también en un comentario de la actividad si
+   * `busquedaEnComentarios` es `true`. Vacío/undefined = sin filtro de texto.
    */
   busqueda?: string;
   /**
-   * `true` limita `busqueda` a `titulo`/`descripcion`, sin comentarios. Lo usa la API v1, cuyo
-   * contrato publicado busca solo ahí y que no expone comentarios.
+   * `true` suma a `busqueda` los comentarios de la actividad (los internos solo sobre
+   * `alcance.tiposObservar`, o todos sin alcance). Opt-in: ausente o `false`, la búsqueda mira
+   * solo `titulo`/`descripcion`. La API v1 nunca lo enciende: su contrato publicado busca solo ahí
+   * y no expone comentarios.
    */
-  busquedaSinComentarios?: boolean;
+  busquedaEnComentarios?: boolean;
   /**
    * Alcance por tipo del actor (odd/permisos-por-tipo-ticket, D5 e). Lo deriva
    * `ListarTicketsUseCase` de los permisos por tipo del actor, nunca el caller HTTP.

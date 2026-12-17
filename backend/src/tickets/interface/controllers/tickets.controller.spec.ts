@@ -463,6 +463,47 @@ describe('TicketsController.findAll — alcance por tipo (odd/permisos-por-tipo-
   });
 });
 
+describe('TicketsController — «Buscar en comentarios» (?comentarios=)', () => {
+  it('el listado pasa `comentarios` a los filtros como `busquedaEnComentarios`', async () => {
+    const { controller, listarTickets } = buildController();
+
+    await controller.findAll(ROOT, { busqueda: 'soporte', comentarios: true });
+    await controller.findAll(ROOT, { busqueda: 'soporte' });
+
+    expect(listarTickets.execute).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        filtros: expect.objectContaining({ busqueda: 'soporte', busquedaEnComentarios: true }),
+      }),
+    );
+    expect(listarTickets.execute.mock.calls[1][0].filtros?.busquedaEnComentarios).toBeUndefined();
+  });
+
+  it('la exportación pasa `comentarios` igual que el listado', async () => {
+    const exportarTickets = { execute: vi.fn<ExportarTicketsUseCase['execute']>() };
+    exportarTickets.execute.mockResolvedValue(
+      Result.ok({ contenido: 'Número', nombreArchivo: 'tickets.csv' }),
+    );
+    const { controller } = buildController({ exportarTickets });
+
+    await controller.exportar(
+      ROOT,
+      { busqueda: 'soporte', comentarios: true },
+      { setHeader: () => undefined },
+    );
+    await controller.exportar(ROOT, { busqueda: 'soporte' }, { setHeader: () => undefined });
+
+    expect(exportarTickets.execute).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        filtros: expect.objectContaining({ busqueda: 'soporte', busquedaEnComentarios: true }),
+      }),
+      'csv',
+    );
+    expect(exportarTickets.execute.mock.calls[1][0].filtros?.busquedaEnComentarios).toBeUndefined();
+  });
+});
+
 describe('TicketsController — filtro Desde/Hasta por día argentino (odd/autor-y-filtro-fechas, S2)', () => {
   const RANGO = {
     fechaDesde: new Date('2026-01-01T03:00:00.000Z'),
