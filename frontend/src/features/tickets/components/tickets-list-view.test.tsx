@@ -230,6 +230,119 @@ describe("TicketsListView", () => {
     }
   });
 
+  describe("búsqueda con Enter y «Buscar en comentarios»", () => {
+    const usuario = buildUser({ permisos: ["TICKETS:VER_TODOS"] });
+
+    function capturarPedidos(ruta = "/api/tickets") {
+      const urls: URL[] = [];
+      server.use(
+        http.get(ruta, ({ request }) => {
+          urls.push(new URL(request.url));
+          return ruta.endsWith("export")
+            ? new HttpResponse("numero\n", { headers: { "content-type": "text/csv" } })
+            : HttpResponse.json({ items: [TICKET], total: 1, pagina: 1, porPagina: 10 });
+        }),
+      );
+      return urls;
+    }
+
+    function ultimaUrlReemplazada(): URLSearchParams {
+      return new URLSearchParams((replaceMock.mock.calls.at(-1)?.[0] as string).split("?")[1] ?? "");
+    }
+
+    it("no hay botón Buscar; la casilla arranca destildada y el pedido no manda `comentarios`", async () => {
+      const urls = capturarPedidos();
+      renderWithProviders(<TicketsListView />, { user: usuario });
+      await screen.findByText("Impresora rota");
+
+      expect(screen.queryByRole("button", { name: "Buscar" })).toBeNull();
+      expect(screen.getByPlaceholderText("Buscar palabras en título o descripción…")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Buscar en comentarios" })).not.toBeChecked();
+      expect(urls.at(-1)?.searchParams.has("comentarios")).toBe(false);
+    });
+
+    it("Enter en la caja aplica la búsqueda en la URL", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<TicketsListView />, { user: usuario });
+      await screen.findByText("Impresora rota");
+
+      await user.type(screen.getByRole("searchbox"), "Soporte{Enter}");
+
+      await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+      expect(ultimaUrlReemplazada().get("busqueda")).toBe("Soporte");
+      expect(ultimaUrlReemplazada().has("comentarios")).toBe(false);
+    });
+
+    it("tildar la casilla deja `comentarios=true` en la URL y vuelve a la página 1", async () => {
+      const user = userEvent.setup();
+      currentSearch = "busqueda=Soporte&pagina=3";
+      renderWithProviders(<TicketsListView />, { user: usuario });
+      await screen.findByText("Impresora rota");
+
+      await user.click(screen.getByRole("checkbox", { name: "Buscar en comentarios" }));
+
+      await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+      const params = ultimaUrlReemplazada();
+      expect(params.get("comentarios")).toBe("true");
+      expect(params.get("busqueda")).toBe("Soporte");
+      expect(params.get("pagina")).toBe("1");
+    });
+
+    it("destildarla saca `comentarios` de la URL", async () => {
+      const user = userEvent.setup();
+      currentSearch = "busqueda=Soporte&comentarios=true";
+      renderWithProviders(<TicketsListView />, { user: usuario });
+      await screen.findByText("Impresora rota");
+
+      await user.click(screen.getByRole("checkbox", { name: "Buscar en comentarios" }));
+
+      await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+      expect(ultimaUrlReemplazada().has("comentarios")).toBe(false);
+      expect(ultimaUrlReemplazada().get("busqueda")).toBe("Soporte");
+    });
+
+    it("con `comentarios=true` en la URL, la casilla aparece tildada y el listado lo pide", async () => {
+      const urls = capturarPedidos();
+      currentSearch = "busqueda=Soporte&comentarios=true";
+      renderWithProviders(<TicketsListView />, { user: usuario });
+      await screen.findByText("Impresora rota");
+
+      expect(screen.getByRole("checkbox", { name: "Buscar en comentarios" })).toBeChecked();
+      expect(urls.at(-1)?.searchParams.get("comentarios")).toBe("true");
+      expect(urls.at(-1)?.searchParams.get("busqueda")).toBe("Soporte");
+    });
+
+    it("la exportación manda `comentarios` igual que el listado", async () => {
+      URL.createObjectURL = vi.fn(() => "blob:mock");
+      URL.revokeObjectURL = vi.fn();
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+      const urls = capturarPedidos("/api/tickets/export");
+      currentSearch = "busqueda=Soporte&comentarios=true";
+
+      const user = userEvent.setup();
+      renderWithProviders(<TicketsListView />, { user: usuario });
+      await screen.findByText("Impresora rota");
+      await user.click(screen.getByRole("button", { name: /^exportar$/i }));
+      await user.click(await screen.findByRole("menuitem", { name: "CSV" }));
+
+      await waitFor(() => expect(clickSpy).toHaveBeenCalled());
+      expect(urls.at(-1)?.searchParams.get("comentarios")).toBe("true");
+      expect(urls.at(-1)?.searchParams.get("busqueda")).toBe("Soporte");
+      clickSpy.mockRestore();
+    });
+
+    it("la casilla tildada cuenta como filtro: el vacío ofrece limpiarla", async () => {
+      server.use(
+        http.get("/api/tickets", () => HttpResponse.json({ items: [], total: 0, pagina: 1, porPagina: 10 })),
+      );
+      currentSearch = "comentarios=true";
+
+      renderWithProviders(<TicketsListView />, { user: usuario });
+
+      expect(await screen.findByRole("button", { name: /limpiar filtros/i })).toBeInTheDocument();
+    });
+  });
+
   describe("filtro de ciclo", () => {
     it("con ciclo activo, el pedido a /tickets NO manda `ciclo` (comportamiento actual, sin cambios)", async () => {
       let urlPedida = "";

@@ -106,9 +106,9 @@ export class TicketsV1Controller {
         prioridadId: query.prioridad,
         fechaDesde: query.fechaDesde ? new Date(query.fechaDesde) : undefined,
         fechaHasta: query.fechaHasta ? new Date(query.fechaHasta) : undefined,
+        // Sin `busquedaEnComentarios`: el contrato de v1 busca solo en título y descripción, y v1
+        // no expone comentarios.
         busqueda: query.busqueda,
-        // El contrato de v1 busca solo en título y descripción, y v1 no expone comentarios.
-        busquedaSinComentarios: true,
       },
     });
     if (result.isFail()) {

@@ -576,6 +576,43 @@ describe('Tickets e2e (T4-T8, PR6)', () => {
       expect(data.total).toBe(1);
       expect(data.items[0].titulo).toContain('MONITOR');
     });
+
+    it('busqueda: un comentario cuenta solo con ?comentarios=true', async () => {
+      const actor = await crearActorAdministrador();
+      const tipoId = await createTipoTicketAislado('SRCHCOM');
+
+      const enTitulo = await httpPost<TicketResponseDto>(
+        `${baseUrl}/tickets`,
+        { titulo: 'Pedido ZQSOPORTE de impresora', tipoId, prioridadId: prioridadMediaId },
+        bearer(actor.accessToken),
+      );
+      const enComentario = await httpPost<TicketResponseDto>(
+        `${baseUrl}/tickets`,
+        { titulo: 'Equipo lento', tipoId, prioridadId: prioridadMediaId },
+        bearer(actor.accessToken),
+      );
+      const comentado = await httpPost<OperacionResponseDto>(
+        `${baseUrl}/tickets/${enComentario.data.id}/comentarios`,
+        { texto: 'Se deriva a zqsoporte', esInterno: false },
+        bearer(actor.accessToken),
+      );
+      expect(comentado.status).toBe(201);
+
+      const buscar = async (extra: string): Promise<string[]> => {
+        const { status, data } = await httpGet<ListTicketsResponseDto>(
+          `${baseUrl}/tickets?tipo=${tipoId}&busqueda=zqsoporte${extra}`,
+          bearer(actor.accessToken),
+        );
+        expect(status).toBe(200);
+        return data.items.map((t) => t.id).sort();
+      };
+
+      expect(await buscar('')).toEqual([enTitulo.data.id]);
+      expect(await buscar('&comentarios=false')).toEqual([enTitulo.data.id]);
+      expect(await buscar('&comentarios=true')).toEqual(
+        [enTitulo.data.id, enComentario.data.id].sort(),
+      );
+    });
   });
 
   // ─── T6 — Scope de lectura por rol ────────────────────────────────────────

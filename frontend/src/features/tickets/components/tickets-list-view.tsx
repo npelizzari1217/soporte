@@ -22,6 +22,11 @@
  * tickets borrados, marcados, con la acción "Recuperar"; sin detalle (el detalle
  * de un borrado es 404) ni exportación (exporta solo activos).
  *
+ * Búsqueda: se aplica con Enter. Por defecto mira título y descripción; la casilla "Buscar en
+ * comentarios" (`?comentarios=true`) suma los comentarios de la actividad. Va apagada por defecto
+ * porque una coincidencia en un comentario no se ve en la fila, y el listado parecía traer
+ * tickets que no contenían la palabra.
+ *
  * Filtro "Asignado": sus opciones salen de `GET /tickets/agentes`, que ya trae solo a los técnicos
  * (TECNICO o COLABORADOR) con LECTURA sobre los tipos que la sesión ve, o sobre el tipo filtrado
  * si hay `?tipo=`. Un ticket solo se asigna a quien atiende su tipo: ofrecer a otro sería un filtro
@@ -48,6 +53,7 @@ import { Pagination } from "@/components/shared/pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { hoyFechaCalendario } from "@/shared/lib/formato-fecha";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,6 +90,7 @@ export function TicketsListView() {
       fechaDesde: searchParams.get("fechaDesde") ?? undefined,
       fechaHasta: searchParams.get("fechaHasta") ?? undefined,
       busqueda: searchParams.get("busqueda") ?? undefined,
+      comentarios: searchParams.get("comentarios") === "true" ? true : undefined,
       borrados: borrados ? true : undefined,
       pagina: Number(searchParams.get("pagina") ?? "1"),
       porPagina: PAGE_SIZE,
@@ -105,6 +112,7 @@ export function TicketsListView() {
     Boolean(filtros.fechaDesde) ||
     Boolean(filtros.fechaHasta) ||
     Boolean(filtros.busqueda) ||
+    Boolean(filtros.comentarios) ||
     Boolean(filtros.borrados) ||
     (filtros.pagina ?? 1) > 1;
 
@@ -320,11 +328,18 @@ export function TicketsListView() {
 
       <FilterBar
         variante="tarjeta"
-        searchPlaceholder="Buscar palabras en título, descripción o comentarios…"
-        botonBuscar
+        searchPlaceholder="Buscar palabras en título o descripción…"
         searchValue={filtros.busqueda ?? ""}
         onSearchChange={(value) => updateFiltros({ busqueda: value })}
       >
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={filtros.comentarios === true}
+            onCheckedChange={(checked) => updateFiltros({ comentarios: checked === true ? true : undefined })}
+          />
+          Buscar en comentarios
+        </label>
+
         <div className="flex flex-col gap-1">
           <label htmlFor="filtro-ciclo" className="sr-only">
             Ciclo

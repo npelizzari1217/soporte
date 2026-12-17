@@ -13,18 +13,7 @@ describe("FilterBar", () => {
     expect(onSearchChange).toHaveBeenCalledWith("impresora");
   });
 
-  it("con botonBuscar, el botón Buscar aplica el texto tipeado sin necesidad de Enter", async () => {
-    const user = userEvent.setup();
-    const onSearchChange = vi.fn();
-    render(<FilterBar botonBuscar searchPlaceholder="Buscar tickets…" onSearchChange={onSearchChange} />);
-    await user.type(screen.getByPlaceholderText("Buscar tickets…"), "windows impresora");
-    expect(onSearchChange).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Buscar" }));
-    expect(onSearchChange).toHaveBeenCalledTimes(1);
-    expect(onSearchChange).toHaveBeenCalledWith("windows impresora");
-  });
-
-  it("sin botonBuscar no muestra el botón Buscar (las demás pantallas quedan igual)", () => {
+  it("no hay botón Buscar: la búsqueda se aplica solo con Enter", () => {
     render(<FilterBar onSearchChange={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "Buscar" })).toBeNull();
   });

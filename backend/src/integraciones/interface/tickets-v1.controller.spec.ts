@@ -146,16 +146,14 @@ describe('TicketsV1Controller (lectura)', () => {
           ]),
         },
         pagina: 2,
-        filtros: expect.objectContaining({
-          estadoId: ID,
-          busqueda: 'imprime',
-          busquedaSinComentarios: true,
-        }),
+        filtros: expect.objectContaining({ estadoId: ID, busqueda: 'imprime' }),
       }),
     );
     const filtros = listar.mock.calls[0][0].filtros;
     expect(filtros.asignadoId).toBeUndefined();
     expect(filtros.cicloId).toBeUndefined();
+    // El contrato de v1 busca solo en título y descripción: nunca enciende los comentarios.
+    expect(filtros.busquedaEnComentarios).toBeUndefined();
     expect(res).toEqual({
       items: [{ numero: 'SOP-2026-00001' }],
       total: 1,

@@ -755,7 +755,7 @@ describe('Tickets Persistence Repos — Integration (PR5)', () => {
         });
       });
 
-      it('busqueda en comentarios de la actividad: internos solo con OBSERVAR sobre el tipo', async () => {
+      it('busqueda en comentarios de la actividad: solo con busquedaEnComentarios, internos solo con OBSERVAR sobre el tipo', async () => {
         const tipoComentario = await tenantClient.tipoOperacion.upsert({
           where: { codigo: 'COMENTARIO' },
           update: {},
@@ -804,7 +804,9 @@ describe('Tickets Persistence Repos — Integration (PR5)', () => {
             busqueda: string,
             alcance?: AlcanceListadoTickets,
           ): Promise<string[]> =>
-            (await ticketRepo.findAll({ busqueda, alcance })).map((t) => t.id).sort();
+            (await ticketRepo.findAll({ busqueda, alcance, busquedaEnComentarios: true }))
+              .map((t) => t.id)
+              .sort();
 
           const staff = {
             actorId: DUMMY_USUARIO_ID,
@@ -823,11 +825,26 @@ describe('Tickets Persistence Repos — Integration (PR5)', () => {
           expect(await buscar('zqint', staff)).toEqual([conInterno.id]);
           expect(await buscar('zqint', sinObservar)).toEqual([]);
           expect(await buscar('zqint', { ...staff, tiposObservar: undefined })).toEqual([]);
-          expect(await ticketRepo.count({ busqueda: 'zqint', alcance: sinObservar })).toBe(0);
-          // `busquedaSinComentarios` (API v1): solo título y descripción.
           expect(
-            await ticketRepo.findAll({ busqueda: 'zqpub', busquedaSinComentarios: true }),
+            await ticketRepo.count({
+              busqueda: 'zqint',
+              alcance: sinObservar,
+              busquedaEnComentarios: true,
+            }),
+          ).toBe(0);
+          // Sin `busquedaEnComentarios` (por defecto, y la API v1): solo título y descripción,
+          // ni los comentarios públicos ni, sin alcance, los internos.
+          expect(await ticketRepo.findAll({ busqueda: 'zqpub', alcance: sinObservar })).toEqual([]);
+          expect(await ticketRepo.count({ busqueda: 'zqpub', alcance: sinObservar })).toBe(0);
+          expect(await ticketRepo.findAll({ busqueda: 'zqint' })).toEqual([]);
+          expect(
+            await ticketRepo.findAll({ busqueda: 'zqpub', busquedaEnComentarios: false }),
           ).toEqual([]);
+          expect(
+            (await ticketRepo.findAll({ busqueda: 'zqtit', alcance: sinObservar })).map(
+              (t) => t.id,
+            ),
+          ).toEqual([conPublico.id]);
           // Un comentario borrado no cuenta, ni para ROOT/ADMINISTRADOR.
           const borrado = comentario(conPublico.id, 'ZQDEL borrado', false);
           await operacionRepo.save(borrado);

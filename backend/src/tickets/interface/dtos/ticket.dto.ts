@@ -173,11 +173,20 @@ export class ListTicketsQueryDto {
   @IsDateString()
   fechaHasta?: string;
 
-  /** Búsqueda por palabras en título, descripción o comentarios de la actividad (ILIKE — B1). */
+  /** Búsqueda por palabras en título y descripción (ILIKE — B1); ver `comentarios`. */
   @IsOptional()
   @IsString()
   @MinLength(1)
   busqueda?: string;
+
+  /**
+   * `?comentarios=true` («Buscar en comentarios»): `busqueda` mira también los comentarios de la
+   * actividad (los internos, solo sobre los tipos con OBSERVAR). Cualquier otro valor se lee como
+   * `false`, que deja la búsqueda en título y descripción.
+   */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => value === true || value === 'true')
+  comentarios?: boolean;
 
   /**
    * `?borrados=true`: solo los tickets borrados (odd/permisos-por-tipo-ticket, S8), exclusivo de
@@ -239,6 +248,11 @@ export class ExportarTicketsQueryDto {
   @IsString()
   @MinLength(1)
   busqueda?: string;
+
+  /** Igual que en `ListTicketsQueryDto`: solo `"true"` suma los comentarios a la búsqueda. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => value === true || value === 'true')
+  comentarios?: boolean;
 }
 
 /**

@@ -126,6 +126,11 @@ export interface TicketsFiltros {
   fechaHasta?: string;
   busqueda?: string;
   /**
+   * `true` («Buscar en comentarios»): `busqueda` mira también los comentarios de la actividad.
+   * Ausente: solo título y descripción.
+   */
+  comentarios?: boolean;
+  /**
    * `true`: solo los tickets borrados (S8). Exclusivo de ADMINISTRADOR y ROOT: el backend responde
    * 403 a cualquier otro, así que la pantalla no lo manda si el usuario no lo es.
    */
